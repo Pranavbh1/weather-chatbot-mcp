@@ -1,0 +1,20 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy API and server files
+COPY web_api.py .
+COPY server.py .
+COPY weather.json .
+
+# Create static directory
+RUN mkdir -p static
+
+ENV PYTHONUNBUFFERED=1
+
+# Run the web API
+CMD ["python", "web_api.py"]

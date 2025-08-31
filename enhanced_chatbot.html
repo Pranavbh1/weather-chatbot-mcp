@@ -1,0 +1,282 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Weather Chatbot</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #74b9ff, #0984e3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+  }
+  
+  .container {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    overflow: hidden;
+    width: 100%;
+    max-width: 800px;
+  }
+  
+  .header {
+    background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+    color: white;
+    padding: 20px;
+    text-align: center;
+  }
+  
+  .header h1 {
+    margin: 0;
+    font-size: 2em;
+  }
+  
+  .subtitle {
+    margin: 5px 0 0 0;
+    opacity: 0.9;
+    font-size: 0.9em;
+  }
+  
+  #chatbox {
+    height: 500px;
+    overflow-y: auto;
+    padding: 20px;
+    background: #f8f9fa;
+  }
+  
+  .message {
+    margin: 15px 0;
+    padding: 12px 16px;
+    border-radius: 18px;
+    max-width: 80%;
+    word-wrap: break-word;
+    animation: fadeIn 0.3s ease-in;
+  }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  .user {
+    background: linear-gradient(135deg, #00b894, #00cec9);
+    color: white;
+    margin-left: auto;
+    text-align: right;
+  }
+  
+  .bot {
+    background: white;
+    color: #2d3436;
+    border: 1px solid #ddd;
+    margin-right: auto;
+  }
+  
+  .typing {
+    background: #e17055;
+    color: white;
+    margin-right: auto;
+    font-style: italic;
+  }
+  
+  .input-area {
+    padding: 20px;
+    background: white;
+    border-top: 1px solid #ddd;
+  }
+  
+  form {
+    display: flex;
+    gap: 10px;
+  }
+  
+  input[type="text"] {
+    flex-grow: 1;
+    padding: 12px 16px;
+    border-radius: 25px;
+    border: 2px solid #ddd;
+    font-size: 1em;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+  
+  input[type="text"]:focus {
+    border-color: #6c5ce7;
+  }
+  
+  button {
+    background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 25px;
+    cursor: pointer;
+    font-size: 1em;
+    font-weight: bold;
+    transition: transform 0.2s;
+  }
+  
+  button:hover {
+    transform: translateY(-2px);
+  }
+  
+  button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+  
+  .examples {
+    padding: 15px 20px;
+    background: #f1f3f4;
+    border-top: 1px solid #ddd;
+  }
+  
+  .examples h3 {
+    margin: 0 0 10px 0;
+    color: #636e72;
+    font-size: 0.9em;
+  }
+  
+  .example-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  
+  .example-btn {
+    background: white;
+    border: 1px solid #ddd;
+    padding: 8px 12px;
+    border-radius: 15px;
+    cursor: pointer;
+    font-size: 0.8em;
+    transition: all 0.2s;
+  }
+  
+  .example-btn:hover {
+    background: #6c5ce7;
+    color: white;
+    border-color: #6c5ce7;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🌤️ Weather Chatbot</h1>
+    <p class="subtitle">Ask me about weather across the United States</p>
+  </div>
+  
+  <div id="chatbox">
+    <div class="message bot">
+      👋 Hi! I'm your weather assistant. Ask me about:
+      <br>• Weather alerts by state
+      <br>• Current conditions 
+      <br>• Weather forecasts
+      <br>• City coordinates
+    </div>
+  </div>
+  
+  <div class="examples">
+    <h3>Try these examples:</h3>
+    <div class="example-buttons">
+      <span class="example-btn" onclick="setInput('Weather alerts for California')">Alerts for CA</span>
+      <span class="example-btn" onclick="setInput('Current weather conditions')">Current conditions</span>
+      <span class="example-btn" onclick="setInput('Weather forecast')">Forecast</span>
+      <span class="example-btn" onclick="setInput('Search Miami location')">Find Miami coordinates</span>
+    </div>
+  </div>
+  
+  <div class="input-area">
+    <form id="chat-form">
+      <input type="text" id="chat-input" placeholder="Ask about weather..." autocomplete="off" />
+      <button type="submit" id="send-btn">Send</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  const chatbox = document.getElementById('chatbox');
+  const form = document.getElementById('chat-form');
+  const input = document.getElementById('chat-input');
+  const sendBtn = document.getElementById('send-btn');
+  
+  const API_BASE = 'http://localhost:8081'; // Change this to your deployed API URL
+  
+  function appendMessage(text, className) {
+    const msg = document.createElement('div');
+    msg.innerHTML = text.replace(/\n/g, '<br>');
+    msg.className = 'message ' + className;
+    chatbox.appendChild(msg);
+    chatbox.scrollTop = chatbox.scrollHeight;
+  }
+  
+  function setInput(text) {
+    input.value = text;
+    input.focus();
+  }
+  
+  async function sendMessage(userText) {
+    appendMessage(`You: ${userText}`, 'user');
+    
+    // Show typing indicator
+    const typingMsg = document.createElement('div');
+    typingMsg.className = 'message typing';
+    typingMsg.textContent = '🤖 Bot is thinking...';
+    chatbox.appendChild(typingMsg);
+    chatbox.scrollTop = chatbox.scrollHeight;
+    
+    try {
+      const response = await fetch(`${API_BASE}/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ message: userText })
+      });
+      
+      const data = await response.json();
+      
+      // Remove typing indicator
+      chatbox.removeChild(typingMsg);
+      
+      if (response.ok) {
+        appendMessage(`🤖 ${data.response}`, 'bot');
+      } else {
+        appendMessage(`🤖 Sorry, there was an error: ${data.detail}`, 'bot');
+      }
+    } catch (error) {
+      // Remove typing indicator
+      chatbox.removeChild(typingMsg);
+      appendMessage(`🤖 Sorry, I couldn't connect to the weather service. Make sure the backend is running on ${API_BASE}`, 'bot');
+    }
+  }
+  
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const userText = input.value.trim();
+    if (!userText || sendBtn.disabled) return;
+    
+    sendBtn.disabled = true;
+    input.value = '';
+    
+    await sendMessage(userText);
+    
+    sendBtn.disabled = false;
+    input.focus();
+  });
+  
+  // Auto-focus input
+  input.focus();
+</script>
+</body>
+</html>

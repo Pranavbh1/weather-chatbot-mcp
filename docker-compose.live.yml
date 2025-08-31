@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  # Weather MCP Server
+  weather-server:
+    build: .
+    container_name: weather-mcp-server
+    networks:
+      - weather-net
+    restart: unless-stopped
+
+  # Web API Bridge  
+  web-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: weather-web-api
+    ports:
+      - "8081:8080"  # Changed from 8080:8080 to 8081:8080
+    depends_on:
+      - weather-server
+    networks:
+      - weather-net
+    restart: unless-stopped
+    volumes:
+      - ./static:/app/static
+
+networks:
+  weather-net:
+    driver: bridge
